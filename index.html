@@ -1,0 +1,2337 @@
+```html
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>9-р анги: Газар зүй — Интерактив Сорил</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    /* Суурь фон болон фонт тохиргоо */
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #020617;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+
+    /* Нарийн гэрэлтүүлэг бүхий арын хээ */
+    .geo-bg {
+      background-image:
+        radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.14), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(6, 182, 212, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 92%, rgba(245, 158, 11, 0.08), transparent 45%);
+    }
+
+    /* Хариултын сонголтын карт */
+    .option-card {
+      transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+    }
+
+    .option-card:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    /* Жигд гарч ирэх хөдөлгөөн */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .animate-fade-up {
+      animation: fadeSlideUp 0.22s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen geo-bg text-slate-100 antialiased selection:bg-emerald-400 selection:text-slate-950">
+  <!-- Тоглоомын дээд навигацийн самбар -->
+  <header class="sticky top-0 z-30 backdrop-blur-xl bg-slate-950/85 border-b border-white/10">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <!-- Брэнд / Гарчиг -->
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center text-slate-950 font-black text-lg shadow-lg shadow-emerald-500/20">
+          🌏
+        </div>
+        <div>
+          <div class="text-sm sm:text-base font-extrabold tracking-tight text-white leading-tight">
+            9-р анги • Газар зүйн Сорил
+          </div>
+          <div class="text-[11px] sm:text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
+            <span>4 Бүлэг • 30 Асуулт • 15:00</span>
+            <span class="text-slate-600">•</span>
+            <button
+              id="btn-open-cloud-modal"
+              type="button"
+              class="inline-flex items-center gap-1 font-semibold text-cyan-300 hover:text-cyan-200 underline decoration-cyan-400/50"
+              title="Онлайн синхрончлол (Firebase Realtime DB) тохируулах"
+            >
+              <span id="cloud-status-dot">⚪</span>
+              <span id="cloud-status-label">Локал горим</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Төлөв, Цаг болон Үйлдлийн товчнууд -->
+      <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+        <!-- Тоглоомын үед харагдах сурагч ба оноо -->
+        <div
+          id="live-hud-stats"
+          class="hidden items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-900 border border-white/10 text-xs sm:text-sm"
+        >
+          <span id="hud-student-badge" class="font-semibold text-cyan-300 truncate max-w-[130px] sm:max-w-[180px]"></span>
+          <span class="text-slate-600">|</span>
+          <span class="text-slate-400">Оноо:</span>
+          <span id="hud-score-value" class="font-extrabold text-emerald-400">0</span>
+        </div>
+
+        <!-- 15:00 Цаг хэмжигч -->
+        <div
+          id="timer-box"
+          class="px-3 py-1.5 rounded-xl bg-slate-900 border border-emerald-400/35 text-emerald-300 font-mono text-xs sm:text-sm font-bold flex items-center gap-1.5"
+          title="Үлдсэн хугацаа (15:00)"
+        >
+          <span>⏱️</span>
+          <span id="timer-display">15:00</span>
+        </div>
+
+        <!-- Эрэмбийн самбар -->
+        <button
+          id="btn-nav-leaderboard"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5"
+        >
+          <span>🏆</span>
+          <span>Эрэмбэ</span>
+        </button>
+
+        <!-- Багшийн хэсэг -->
+        <button
+          id="btn-nav-teacher"
+          type="button"
+          class="px-3 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-bold transition flex items-center gap-1.5"
+        >
+          <span>👩‍🏫</span>
+          <span>Багшийн хэсэг</span>
+          <span
+            id="pending-requests-badge"
+            class="hidden px-1.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-black leading-none"
+          >0</span>
+        </button>
+
+        <!-- Дууны тохиргоо -->
+        <button
+          id="btn-toggle-sound"
+          type="button"
+          class="p-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-slate-200 text-sm transition"
+          title="Дууны эффект асаах/унтраах"
+          aria-label="Дууны эффект асаах/унтраах"
+        >
+          <span id="sound-icon">🔊</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 4 Бүлгийн (Үеийн) явцын мөр -->
+    <div id="stages-progress-strip" class="border-t border-white/5 bg-slate-950/60">
+      <div id="stages-progress-inner" class="max-w-6xl mx-auto px-4 sm:px-6 py-2 grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+    </div>
+  </header>
+
+  <!-- Үндсэн дэлгэцүүд -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <!-- ===================================================================== -->
+    <!-- 1. СУРАГЧИЙН НЭВТРЭХ БА ЗӨВШӨӨРӨЛ ХҮЛЭЭХ ДЭЛГЭЦ                      -->
+    <!-- ===================================================================== -->
+    <section id="view-login" class="space-y-8 animate-fade-up">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Зүүн багана: Сурагчийн нэвтрэх маягт ба хүлээлгийн төлөв -->
+        <div class="lg:col-span-7 bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold mb-3">
+            <span>🎓</span>
+            <span>9-р анги • Газар зүйн боловсрол</span>
+          </div>
+
+          <h1 class="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            Сурагчийн нэвтрэлт
+          </h1>
+          <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+            Бүлэг 5–8-ын хүрээнд боловсруулсан <strong class="text-white">30 дунд түвшний асуулттай</strong> сорилд оролцохын тулд овог нэр, анги бүлгээ оруулж <strong class="text-cyan-300">багшийн зөвшөөрөл</strong> авна уу. Багш зөвшөөрмөгц <strong class="text-emerald-300">15:00</strong> минутын цаг автоматаар эхэлнэ.
+          </p>
+
+          <!-- Анхааруулга / Мэдээллийн зурвас -->
+          <div id="login-alert" class="hidden mt-4 p-3.5 rounded-2xl border text-xs sm:text-sm font-medium"></div>
+
+          <!-- Багшийн зөвшөөрөл хүлээж буй / татгалзсан төлөвийн самбар -->
+          <div
+            id="student-status-panel"
+            class="hidden mt-5 p-4 sm:p-5 rounded-2xl bg-slate-950/90 border border-amber-400/40 space-y-3"
+          >
+            <div class="flex items-start justify-between gap-3 flex-wrap">
+              <div class="flex items-center gap-3">
+                <span id="status-panel-icon" class="text-2xl">⏳</span>
+                <div>
+                  <div id="status-panel-title" class="text-sm sm:text-base font-extrabold text-white">
+                    Багшийн зөвшөөрөл хүлээж байна...
+                  </div>
+                  <div id="status-panel-meta" class="text-xs text-slate-400 mt-0.5"></div>
+                </div>
+              </div>
+              <span id="status-panel-badge" class="px-2.5 py-1 rounded-full text-xs font-extrabold"></span>
+            </div>
+
+            <p id="status-panel-desc" class="text-xs sm:text-sm text-slate-300">
+              Таны нэвтрэх хүсэлт Багшийн хэсэгт бүртгэгдлээ. Багш зөвшөөрсөн даруйд тоглоом автоматаар нээгдэнэ.
+            </p>
+
+            <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
+              <span class="text-[11px] text-cyan-300/90 font-mono">
+                ● Төлөв автоматаар шинэчлэгдэж байна...
+              </span>
+              <div class="flex items-center gap-2">
+                <button
+                  id="btn-cancel-login-request"
+                  type="button"
+                  class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-200 transition"
+                >
+                  Хүсэлт цуцлах
+                </button>
+                <button
+                  id="btn-resend-login-request"
+                  type="button"
+                  class="hidden px-3.5 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-extrabold transition"
+                >
+                  Дахин хүсэлт илгээх
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Сурагчийн нэвтрэх маягт -->
+          <form id="student-login-form" class="mt-6 space-y-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="input-student-name" class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
+                  Сурагчийн нэр <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="input-student-name"
+                  type="text"
+                  required
+                  maxlength="50"
+                  placeholder="Жишээ: Б. Тэмүүлэн"
+                  class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+                />
+              </div>
+
+              <div>
+                <label for="input-student-class" class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
+                  Анги, бүлэг <span class="text-rose-400">*</span>
+                </label>
+                <input
+                  id="input-student-class"
+                  type="text"
+                  required
+                  maxlength="25"
+                  placeholder="Жишээ: 9а эсвэл 9-р анги Б"
+                  class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+                />
+              </div>
+            </div>
+
+            <!-- Эхлэх бүлэг / үе сонголт -->
+            <div>
+              <label for="select-start-stage" class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
+                Эхлэх бүлэг (сорил нийт 30 асуултыг дараалан гүйцэтгэнэ)
+              </label>
+              <select
+                id="select-start-stage"
+                class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-white/15 text-white text-sm focus:outline-none focus:ring-2 focus:ring-cyan-400"
+              >
+                <option value="1">1-р үе: Бүлэг 5. Хөдөө аж ахуй (Асуулт 1–7)</option>
+                <option value="2">2-р үе: Бүлэг 6. Аж үйлдвэр (Асуулт 8–15)</option>
+                <option value="3">3-р үе: Бүлэг 7. Дэд бүтэц (Асуулт 16–23)</option>
+                <option value="4">4-р үе: Бүлэг 8. Бүс нутаг (Асуулт 24–30)</option>
+              </select>
+            </div>
+
+            <button
+              id="btn-submit-login"
+              type="submit"
+              class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2"
+            >
+              <span>📨</span>
+              <span>Нэвтрэх хүсэлт илгээх</span>
+            </button>
+          </form>
+
+          <!-- Дүрмийн товч тайлбар -->
+          <div class="mt-6 pt-5 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-slate-300">
+            <div class="p-3 rounded-2xl bg-slate-950/70 border border-white/5">
+              <div class="font-bold text-emerald-300 mb-0.5">1. Багшийн зөвшөөрөл</div>
+              <div>Хүсэлт илгээсний дараа багш зөвшөөрч тоглоом эхэлнэ.</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-950/70 border border-white/5">
+              <div class="font-bold text-cyan-300 mb-0.5">2. 15:00 Хугацаа</div>
+              <div>Хугацаа дуусахад хариулсан хэсгээр автоматаар илгээгдэнэ.</div>
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-950/70 border border-white/5">
+              <div class="font-bold text-amber-300 mb-0.5">3. Эрэмбэлэлт</div>
+              <div>Оноо → Нарийвчлал → Зарцуулсан хугацаагаар эрэмбэлнэ.</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Баруун багана: Шилдэг 5 сурагчийн товч эрэмбэ -->
+        <div class="lg:col-span-5 bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-lg font-extrabold text-white flex items-center gap-2">
+                <span>🏆</span>
+                <span>Шилдэг оролцогчид</span>
+              </h2>
+              <p class="text-xs text-slate-400">Оноо, нарийвчлал, хугацаагаар эрэмбэлэгдсэн</p>
+            </div>
+            <button
+              id="btn-login-see-all-rank"
+              type="button"
+              class="text-xs font-bold text-amber-300 hover:text-amber-200 underline"
+            >
+              Бүгдийг харах →
+            </button>
+          </div>
+
+          <div id="mini-leaderboard-list" class="space-y-2.5"></div>
+        </div>
+      </div>
+
+      <!-- 4 Бүлгийн тойм картууд -->
+      <div class="space-y-3">
+        <h2 class="text-lg sm:text-xl font-extrabold text-white">
+          Сорилд багтсан 4 бүлэг (Нийт 30 асуулт)
+        </h2>
+        <div id="chapters-overview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 2. ТОГЛООМЫН ДЭЛГЭЦ                                                  -->
+    <!-- ===================================================================== -->
+    <section id="view-game" class="hidden space-y-6 animate-fade-up">
+      <!-- Дээд мэдээлэл ба ахиц -->
+      <div class="bg-slate-900/90 border border-white/10 rounded-3xl p-4 sm:p-6 shadow-xl space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 flex-wrap">
+            <span
+              id="q-stage-badge"
+              class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30"
+            ></span>
+            <span id="q-index-label" class="text-xs sm:text-sm font-bold text-slate-300"></span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span class="text-xs text-slate-400">Хариулсан:</span>
+            <span id="q-answered-count" class="text-xs sm:text-sm font-extrabold text-cyan-300">0 / 30</span>
+          </div>
+        </div>
+
+        <!-- Ахицын зураас -->
+        <div class="w-full h-2.5 rounded-full bg-slate-950 overflow-hidden border border-white/5">
+          <div
+            id="q-progress-bar"
+            class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-300"
+            style="width: 3.33%"
+          ></div>
+        </div>
+
+        <!-- Асуултын текст -->
+        <div class="pt-1">
+          <h2 id="q-text" class="text-lg sm:text-xl font-extrabold text-white leading-snug"></h2>
+          <p id="q-subhint" class="text-xs text-slate-400 mt-1.5">
+            Нэг зөв хариултыг сонгоно уу. Хариулсны дараа тайлбар болон онооны мэдээлэл гарна.
+          </p>
+        </div>
+      </div>
+
+      <!-- Сонголтууд (А, Б, В, Г) -->
+      <div id="q-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3.5"></div>
+
+      <!-- Хариулсны дараах тайлбар -->
+      <div
+        id="q-explanation-box"
+        class="hidden rounded-3xl p-5 sm:p-6 border bg-slate-900/95 shadow-xl space-y-2 animate-fade-up"
+      >
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div id="q-feedback-title" class="text-sm sm:text-base font-extrabold"></div>
+          <div id="q-points-delta" class="text-xs sm:text-sm font-mono font-extrabold"></div>
+        </div>
+        <p id="q-explanation-text" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+      </div>
+
+      <!-- Доод навигацийн товчнууд -->
+      <div class="flex items-center justify-between gap-3 pt-2 flex-wrap">
+        <button
+          id="btn-prev-question"
+          type="button"
+          class="px-4 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 border border-white/10 text-xs sm:text-sm font-bold text-slate-200 transition disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          ← Өмнөх асуулт
+        </button>
+
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <button
+            id="btn-finish-quiz-early"
+            type="button"
+            class="px-4 py-3 rounded-2xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition"
+          >
+            Сорилыг дуусгах
+          </button>
+          <button
+            id="btn-next-question"
+            type="button"
+            class="px-5 py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 text-xs sm:text-sm font-black shadow-lg shadow-emerald-500/20 transition"
+          >
+            Дараагийн асуулт →
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 3. ҮР ДҮНГИЙН ХУРААНГУЙ ДЭЛГЭЦ                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-summary" class="hidden max-w-4xl mx-auto space-y-6 animate-fade-up">
+      <div class="bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+          <div>
+            <span
+              id="summary-reason-badge"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 mb-2"
+            >
+              <span>✅</span>
+              <span>Сорил дууслаа</span>
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-black text-white">Таны үр дүн</h1>
+            <p id="summary-student-line" class="text-xs sm:text-sm text-slate-300 mt-1"></p>
+          </div>
+
+          <div class="text-right">
+            <div class="text-xs text-slate-400">Нийт оноо</div>
+            <div id="summary-total-score" class="text-3xl sm:text-4xl font-black text-emerald-400">0</div>
+          </div>
+        </div>
+
+        <!-- Гол үзүүлэлтүүд -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/10">
+            <div class="text-xs text-slate-400">Зөв хариулт</div>
+            <div id="summary-correct-count" class="text-xl sm:text-2xl font-black text-emerald-300 mt-1">0 / 30</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/10">
+            <div class="text-xs text-slate-400">Нарийвчлал</div>
+            <div id="summary-accuracy" class="text-xl sm:text-2xl font-black text-cyan-300 mt-1">0%</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/10">
+            <div class="text-xs text-slate-400">Зарцуулсан хугацаа</div>
+            <div id="summary-time-used" class="text-xl sm:text-2xl font-black text-amber-300 mt-1 font-mono">00:00</div>
+          </div>
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/10">
+            <div class="text-xs text-slate-400">Эрэмбийн байр</div>
+            <div id="summary-rank-pos" class="text-xl sm:text-2xl font-black text-white mt-1">#1</div>
+          </div>
+        </div>
+
+        <!-- Бүлэг тус бүрийн задаргаа -->
+        <div class="space-y-3">
+          <h2 class="text-base font-extrabold text-white">Бүлэг тус бүрийн гүйцэтгэл</h2>
+          <div id="summary-stage-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        </div>
+
+        <!-- Үйлдлийн товчнууд -->
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <button
+            id="btn-summary-to-leaderboard"
+            type="button"
+            class="px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 text-xs sm:text-sm font-black transition"
+          >
+            🏆 Тэргүүлэгчдийн самбар
+          </button>
+          <button
+            id="btn-summary-back-login"
+            type="button"
+            class="px-5 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-white text-xs sm:text-sm font-bold transition"
+          >
+            Нэвтрэх цонх руу буцах
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 4. ТЭРГҮҮЛЭГЧДИЙН САМБАР (LEADERBOARD)                               -->
+    <!-- ===================================================================== -->
+    <section id="view-leaderboard" class="hidden space-y-6 animate-fade-up">
+      <div class="bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/15 text-amber-200 border border-amber-400/35 mb-1.5">
+              <span>🏆</span>
+              <span>Эрэмбийн хүснэгт</span>
+            </span>
+            <h1 class="text-2xl sm:text-3xl font-black text-white">Тэргүүлэгчдийн самбар</h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+              Эрэмбэлэх дараалал: <strong class="text-emerald-300">1. Нийт оноо</strong> → <strong class="text-cyan-300">2. Нарийвчлал (%)</strong> → <strong class="text-amber-300">3. Зарцуулсан хугацаа (бага нь дээгүүр)</strong>.
+            </p>
+          </div>
+
+          <div class="flex items-center gap-2 flex-wrap">
+            <button
+              id="btn-export-leaderboard-csv"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-bold transition"
+            >
+              📥 CSV татах
+            </button>
+            <button
+              id="btn-reset-leaderboard"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-bold transition"
+            >
+              🗑️ Эрэмбэ цэвэрлэх
+            </button>
+            <button
+              id="btn-leaderboard-back"
+              type="button"
+              class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-white text-xs sm:text-sm font-bold transition"
+            >
+              ← Буцах
+            </button>
+          </div>
+        </div>
+
+        <!-- Мэдэгдлийн / Баталгаажуулах зурвас -->
+        <div id="leaderboard-banner" class="hidden p-3.5 rounded-2xl border text-xs sm:text-sm font-medium"></div>
+
+        <!-- Анги бүлгээр шүүх товчнууд -->
+        <div id="leaderboard-class-filters" class="flex items-center gap-2 flex-wrap"></div>
+
+        <!-- Хүснэгт -->
+        <div class="overflow-x-auto rounded-2xl border border-white/10">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-950/90 text-slate-400 text-[11px] sm:text-xs uppercase tracking-wider border-b border-white/10">
+                <th class="py-3.5 px-4">Байр</th>
+                <th class="py-3.5 px-4">Сурагчийн нэр</th>
+                <th class="py-3.5 px-4">Анги, бүлэг</th>
+                <th class="py-3.5 px-4">Оноо</th>
+                <th class="py-3.5 px-4">Зөв хариулт</th>
+                <th class="py-3.5 px-4">Нарийвчлал</th>
+                <th class="py-3.5 px-4">Хугацаа</th>
+                <th class="py-3.5 px-4">Огноо / Цаг</th>
+              </tr>
+            </thead>
+            <tbody id="leaderboard-table-body" class="divide-y divide-white/5 text-xs sm:text-sm bg-slate-950/50"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- 5. БАГШИЙН ХЭСЭГ (PIN 1234 + ЗӨВШӨӨРӨЛ + ЭРЭМБЭ + ЭКСПОРТ/ЦЭВЭРЛЭГЭЭ) -->
+    <!-- ===================================================================== -->
+    <section id="view-teacher" class="hidden space-y-6 animate-fade-up">
+      <!-- ПИН код нэвтрэх цонх -->
+      <div id="teacher-pin-box" class="max-w-md mx-auto bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-cyan-500/15 text-cyan-300 border border-cyan-400/35">
+            <span>🔐</span>
+            <span>Багшийн нэвтрэлт</span>
+          </span>
+          <button
+            id="btn-teacher-pin-back"
+            type="button"
+            class="text-xs font-bold text-slate-400 hover:text-white underline"
+          >
+            ← Буцах
+          </button>
+        </div>
+
+        <div>
+          <h1 class="text-2xl font-black text-white">Багшийн хяналтын самбар</h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            Сурагчдын нэвтрэх хүсэлтийг зөвшөөрөх, эрэмбийн дүнг харах болон удирдахын тулд ПИН кодоо оруулна уу.
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-slate-950 border border-cyan-400/25 flex items-center justify-between text-xs">
+          <span class="text-slate-300">Үндсэн ПИН код:</span>
+          <span id="teacher-active-pin-display" class="font-mono text-sm font-black text-emerald-300 tracking-widest">1234</span>
+        </div>
+
+        <div id="teacher-pin-error" class="hidden p-3 rounded-2xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-medium"></div>
+
+        <form id="teacher-pin-form" class="space-y-4">
+          <div>
+            <label for="input-teacher-pin" class="block text-xs sm:text-sm font-bold text-slate-200 mb-1.5">
+              ПИН код
+            </label>
+            <input
+              id="input-teacher-pin"
+              type="password"
+              inputmode="numeric"
+              maxlength="12"
+              required
+              placeholder="1234"
+              class="w-full px-4 py-3 rounded-2xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 font-mono tracking-widest focus:outline-none focus:ring-2 focus:ring-cyan-400"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-3 px-5 rounded-2xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 font-black text-sm sm:text-base transition shadow-lg shadow-cyan-500/20"
+          >
+            Нэвтрэх
+          </button>
+        </form>
+      </div>
+
+      <!-- Багшийн идэвхтэй самбар -->
+      <div id="teacher-panel-dashboard" class="hidden space-y-6">
+        <div class="bg-slate-900/90 border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6">
+          <div class="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 pb-5">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 mb-1.5">
+                <span>👩‍🏫</span>
+                <span>Багшийн зөвшөөрөл ба Удирдлага</span>
+              </span>
+              <h1 class="text-2xl sm:text-3xl font-black text-white">Багшийн хэсэг</h1>
+              <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                Хүлээгдэж буй сурагчдын хүсэлтийг зөвшөөрснөөр тэдний 15 минутын сорил нээгдэнэ.
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button
+                id="btn-teacher-open-leaderboard"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-bold transition"
+              >
+                🏆 Эрэмбийн самбар
+              </button>
+              <button
+                id="btn-teacher-export-csv"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-200 text-xs sm:text-sm font-bold transition"
+              >
+                📥 CSV экспорт
+              </button>
+              <button
+                id="btn-teacher-reset-scores"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs sm:text-sm font-bold transition"
+              >
+                🗑️ Оноо цэвэрлэх
+              </button>
+              <button
+                id="btn-teacher-lock"
+                type="button"
+                class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 text-slate-200 text-xs sm:text-sm font-bold transition"
+              >
+                🔒 Гарах
+              </button>
+            </div>
+          </div>
+
+          <!-- Багшийн мэдэгдлийн зурвас -->
+          <div id="teacher-notice" class="hidden p-3.5 rounded-2xl border text-xs sm:text-sm font-medium"></div>
+
+          <!-- 1. Хүлээгдэж буй хүсэлтүүд -->
+          <div class="space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                <span>⏳</span>
+                <span>Зөвшөөрөл хүлээж буй сурагчид</span>
+                <span
+                  id="teacher-pending-counter"
+                  class="px-2.5 py-0.5 rounded-full text-xs font-black bg-amber-400/20 text-amber-300 border border-amber-400/40"
+                >0</span>
+              </h2>
+            </div>
+            <div id="teacher-pending-queue" class="space-y-2.5"></div>
+          </div>
+
+          <!-- 2. Зөвшөөрөгдсөн / Татгалзсан түүх -->
+          <div class="pt-4 border-t border-white/10 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                <span>📋</span>
+                <span>Зөвшөөрөгдсөн болон татгалзсан хүсэлтүүд</span>
+              </h2>
+              <button
+                id="btn-teacher-clear-history"
+                type="button"
+                class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-300 transition"
+              >
+                Түүх цэвэрлэх
+              </button>
+            </div>
+            <div id="teacher-history-list" class="space-y-2"></div>
+          </div>
+
+          <!-- 3. ПИН код солих -->
+          <div class="pt-4 border-t border-white/10">
+            <h2 class="text-sm sm:text-base font-extrabold text-white mb-2">🔑 Багшийн ПИН код өөрчлөх</h2>
+            <form id="teacher-change-pin-form" class="flex items-center gap-2.5 flex-wrap max-w-md">
+              <input
+                id="input-new-teacher-pin"
+                type="text"
+                inputmode="numeric"
+                maxlength="12"
+                placeholder="Шинэ ПИН (4+ орон)"
+                class="flex-1 min-w-[180px] px-3.5 py-2.5 rounded-xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 font-mono text-sm focus:outline-none focus:ring-2 focus:ring-emerald-400"
+              />
+              <button
+                type="submit"
+                class="px-4 py-2.5 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs sm:text-sm transition"
+              >
+                Хадгалах
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 6. ОНЛАЙН СИНХРОНЧЛОЛЫН ТОХИРГООНЫ ЦОНХ (FIREBASE REALTIME DB)       -->
+  <!-- ===================================================================== -->
+  <div
+    id="cloud-config-modal"
+    class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="cloud-modal-title"
+  >
+    <div class="w-full max-w-lg bg-slate-900 border border-white/15 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-5 animate-fade-up">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-cyan-500/15 text-cyan-300 border border-cyan-400/35 mb-1.5">
+            <span>🌐</span>
+            <span>Онлайн холболт</span>
+          </span>
+          <h2 id="cloud-modal-title" class="text-xl font-black text-white">
+            Сурагчдын нэвтрэлт ба Эрэмбийг онлайн синк хийх
+          </h2>
+          <p class="text-xs text-slate-400 mt-1 leading-relaxed">
+            Firebase Realtime Database-ийн URL болон өрөөний/ангийн кодыг холбосноор олон сурагчийн хүсэлт багшийн хэсэгт шууд ирж, үр дүн нэг самбарт онлайн харагдана. Хоосон үлдээвэл энэ төхөөрөмж дээр (<code class="text-cyan-300">localStorage</code>) автоматаар ажиллана.
+          </p>
+        </div>
+        <button
+          id="btn-close-cloud-modal"
+          type="button"
+          class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold"
+          aria-label="Цонх хаах"
+        >
+          ✕
+        </button>
+      </div>
+
+      <div id="cloud-modal-alert" class="hidden p-3 rounded-2xl border text-xs font-medium"></div>
+
+      <form id="cloud-config-form" class="space-y-4">
+        <div>
+          <label for="input-firebase-db-url" class="block text-xs font-bold text-slate-200 mb-1.5">
+            Firebase Realtime Database URL
+          </label>
+          <input
+            id="input-firebase-db-url"
+            type="url"
+            placeholder="https://your-project-default-rtdb.firebaseio.com"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan-400"
+          />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="input-firebase-api-key" class="block text-xs font-bold text-slate-200 mb-1.5">
+              API Key (заавал биш)
+            </label>
+            <input
+              id="input-firebase-api-key"
+              type="text"
+              placeholder="AIzaSy..."
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-cyan-400"
+            />
+          </div>
+
+          <div>
+            <label for="input-session-room" class="block text-xs font-bold text-slate-200 mb-1.5">
+              Сорилын өрөө / код
+            </label>
+            <input
+              id="input-session-room"
+              type="text"
+              maxlength="32"
+              placeholder="geo9_default"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-950 border border-white/15 text-white placeholder-slate-500 text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-emerald-400"
+            />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-2 flex-wrap">
+          <button
+            id="btn-clear-cloud-config"
+            type="button"
+            class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/10 text-xs font-bold text-slate-300 transition"
+          >
+            Локал горим руу буцах
+          </button>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-cancel-cloud-modal"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition"
+            >
+              Болих
+            </button>
+            <button
+              type="submit"
+              class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-400 to-emerald-400 hover:from-cyan-300 hover:to-emerald-300 text-slate-950 text-xs sm:text-sm font-black transition"
+            >
+              Холбох ба Хадгалах
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import {
+      getDatabase,
+      ref,
+      set,
+      update,
+      remove,
+      onValue,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-database.js';
+
+    // =========================================================================
+    // 1. БҮЛЭГ (ҮЕ) БА 30 ДУНД ТҮВШНИЙ АСУУЛТ (7 + 8 + 8 + 7 = 30)
+    // Зөв хариултын индекс (correctIndex: 0=А, 1=Б, 2=В, 3=Г) жигд хуваагдсан
+    // =========================================================================
+    const STAGES = [
+      {
+        id: 1,
+        code: '1-р Үе',
+        title: 'Бүлэг 5. Хөдөө аж ахуй',
+        subtitle: 'ХАА-н эдэлбэр газар, мал аж ахуй, эрчимжсэн МАА, газар тариалан',
+        questionCount: 7,
+        accent: 'emerald',
+      },
+      {
+        id: 2,
+        code: '2-р Үе',
+        title: 'Бүлэг 6. Аж үйлдвэр',
+        subtitle: 'Хөгжил, байршил, бүтэц, эрчим хүч, уул уурхай, боловсруулах үйлдвэр',
+        questionCount: 8,
+        accent: 'cyan',
+      },
+      {
+        id: 3,
+        code: '3-р Үе',
+        title: 'Бүлэг 7. Дэд бүтэц',
+        subtitle: 'Дэд бүтцийн төрлүүд, зам тээвэр, үйлчилгээ, аялал жуулчлал',
+        questionCount: 8,
+        accent: 'amber',
+      },
+      {
+        id: 4,
+        code: '4-р Үе',
+        title: 'Бүлэг 8. Бүс нутаг',
+        subtitle: 'Бүс нутгийг ялгах нь, бохирдол, байгаль хамгаалал, тогтвортой хөгжил',
+        questionCount: 7,
+        accent: 'indigo',
+      },
+    ];
+
+    const QUESTIONS = [
+      // ----------------- БҮЛЭГ 5. ХӨДӨӨ АЖ АХУЙ (7 асуулт) -----------------
+      {
+        id: 1,
+        stageId: 1,
+        points: 100,
+        question: 'Хөдөө аж ахуйн эдэлбэр газрын бүтцэд бэлчээр, хадлан, тариалангийн талбай багтдаг бол мал сүргийн бэлчээрлэлтэд нөлөөлөх гол байгалийн хүчин зүйл аль нь вэ?',
+        options: [
+          'Хур тунадасны улирлын хуваарилалт ба ган, зудын давтамж',
+          'Үйлдвэрийн хотын хүн амын нягтаршил',
+          'Төмөр замын сүлжээний нягтшил',
+          'Далайн түвшнээс дээшхи өндрийн тогтмол утга',
+        ],
+        correctIndex: 0,
+        explanation: 'Монголын бэлчээрийн мал аж ахуйд хур тунадасны хэмжээ, ургамлын ургалт болон ган, зудын үзэгдэл бэлчээрийн даац, мал сүргийн бүтцэд шууд нөлөөлдөг.',
+      },
+      {
+        id: 2,
+        stageId: 1,
+        points: 100,
+        question: 'Бэлчээрийн уламжлалт мал аж ахуйгаас эрчимжсэн мал аж ахуйд шилжихэд аль өөрчлөлт илүү тод ажиглагддаг вэ?',
+        options: [
+          'Зөвхөн байгалийн түүхий бэлчээрт найдах байдал нэмэгдэнэ',
+          'Суурин ферм, тэжээлийн үйлдвэрлэл, өндөр ашиг шимт үүлдэр угсааг ашиглана',
+          'Нүүдлийн зайн уртыг хэд дахин уртасгана',
+          'Мал эмнэлэг, тэжээлийн хангамжийг бүрэн зогсооно',
+        ],
+        correctIndex: 1,
+        explanation: 'Эрчимжсэн мал аж ахуй нь суурин аж ахуй, тэжээлийн бааз, мал эмнэлгийн хяналт болон сүү, мах, өндөгний өндөр ашиг шимт үүлдэр угсаанд тулгуурладаг.',
+      },
+      {
+        id: 3,
+        stageId: 1,
+        points: 100,
+        question: 'Газар тариалангийн эрхлэлтэд хөрсний үржил шимээс гадна ямар уур амьсгалын үзүүлэлт ургацын хэмжээг хязгаарлах эрсдэлтэй вэ?',
+        options: [
+          'Жилийн турш хур тунадас жигд орох явдал',
+          'Намрын эрт хүйтрэлт болон хаврын хуурайшилт',
+          'Нарны гэрэлтэлтийн хоногийн урт их байх',
+          'Хөрсний гумусын агууламж өндөр байх',
+        ],
+        correctIndex: 1,
+        explanation: 'Эх газрын эрс тэс уур амьсгалтай нөхцөлд хаврын хуурайшилт болон намрын эрт хүйтрэлт тариалангийн ургацад сөргөөр нөлөөлдөг.',
+      },
+      {
+        id: 4,
+        stageId: 1,
+        points: 100,
+        question: 'Усалгаатай тариалангийн үйлдвэрлэл нь хуурай болон хагас хуурай бүс нутагт ямар ач холбогдолтой ч усны буруу менежмент нь ямар сөрөг үр дагаварт хүргэж болох вэ?',
+        options: [
+          'Ургац тогтворжих боловч хөрс давсжих, элэгдэх эрсдэл үүснэ',
+          'Ургацын хэмжээ эрс буурч, хөрс хөлдөнө',
+          'Газрын гадаргуу дээрх ус огт ууршихгүй болно',
+          'Тариалангийн талбайн хэмжээ автоматаар багасна',
+        ],
+        correctIndex: 0,
+        explanation: 'Усалгаа нь ургацыг тогтворжуулдаг ч хэт их эсвэл буруу усалгаа нь хөрсний давсжилт, чийгийн горимын алдагдалд хүргэдэг.',
+      },
+      {
+        id: 5,
+        stageId: 1,
+        points: 100,
+        question: 'Хамгаалагдсан хөрсний тариалан (хүлэмж, дарлагат талбай)-г хөгжүүлэх нь ямар бүтээгдэхүүний хангамжийг жилийн турш дэмжих зорилготой вэ?',
+        options: [
+          'Зөвхөн экспортын нүүрс ба зэсийн баяжмал',
+          'Шинэ хүнсний ногоо, нарийн ногоо, жимсгэний хангамж',
+          'Уул уурхайн хүнд машин механизмын сэлбэг',
+          'Далайн тээврийн чингэлгийн үйлчилгээ',
+        ],
+        correctIndex: 1,
+        explanation: 'Хүлэмж болон хамгаалагдсан хөрсний тариалан нь дулаан, чийгийн горимыг зохицуулж шинэ ногоо, жимсний хангамжийг нэмэгдүүлдэг.',
+      },
+      {
+        id: 6,
+        stageId: 1,
+        points: 100,
+        question: 'Туслах аж ахуй (зөгийн аж ахуй, шувуу, гахай, загас үржүүлэг гэх мэт)-г хөгжүүлэх нь хөдөө аж ахуйн салбарт ямар давуу тал олгодог вэ?',
+        options: [
+          'Нэг төрлийн түүхий эдээс хэт хараат байдлыг нэмэгдүүлнэ',
+          'Орлогын эх үүсвэрийг төрөлжүүлж, хүнсний нэр төрлийг өргөтгөнө',
+          'Бэлчээрийн талбайг бүхэлд нь хааж устгана',
+          'Ажлын байрыг зөвхөн өвлийн улиралд хязгаарлана',
+        ],
+        correctIndex: 1,
+        explanation: 'Туслах аж ахуй нь өрх болон аж ахуйн нэгжийн орлогыг нэмэгдүүлж, хүнсний хангамжийн төрөл зүйлийг баяжуулдаг.',
+      },
+      {
+        id: 7,
+        stageId: 1,
+        points: 100,
+        question: 'Мал сүргийн тоо толгой өсөхийн зэрэгцээ бэлчээрийн төлөв байдлыг хамгаалахад хамгийн оновчтой шийдэл аль нь вэ?',
+        options: [
+          'Бэлчээрийн сэлгээ, даацын тооцоо болон малын чанар, ашиг шимийг сайжруулах',
+          'Нэг бэлчээрт малаа жилийн дөрвөн улирал тасралтгүй байлгах',
+          'Бэлчээрийн ургамлыг хавар бүр шатаах',
+          'Зөвхөн ямааны тоог хязгааргүй өсгөх',
+        ],
+        correctIndex: 0,
+        explanation: 'Бэлчээрийн сэлгээ хийх, даацад тохируулан маллах, ашиг шим сайтай мал өсгөх нь бэлчээрийн доройтлыг бууруулна.',
+      },
+
+      // ----------------- БҮЛЭГ 6. АЖ ҮЙЛДВЭР (8 асуулт) -----------------
+      {
+        id: 8,
+        stageId: 2,
+        points: 100,
+        question: 'Аж үйлдвэрийн байршилд нөлөөлөх хүчин зүйлсийн хувьд түргэн мууддаг эсвэл тээвэрлэхэд өртөг өндөртэй түүхий эдэд суурилсан үйлдвэр хаана байрлах нь илүү зохимжтой вэ?',
+        options: [
+          'Хэрэглэгчдээс хамгийн хол уулын оройд',
+          'Түүхий эдийн эх үүсвэрт ойр эсвэл тээврийн зангилаанд',
+          'Зам харилцаа огт хүрээгүй алслагдсан цэгт',
+          'Зөвхөн хүн амгүй цөлийн гүнд',
+        ],
+        correctIndex: 1,
+        explanation: 'Түүхий эдэд ойр байрлах нь тээврийн зардлыг бууруулж, түүхий эдийн чанарыг хадгалахад чухал ач холбогдолтой.',
+      },
+      {
+        id: 9,
+        stageId: 2,
+        points: 100,
+        question: 'Аж үйлдвэрийн салбарын бүтцийг авч үзэхэд олборлох үйлдвэрлэлээс боловсруулах үйлдвэрлэл рүү шилжихийн гол эдийн засгийн ач холбогдол юу вэ?',
+        options: [
+          'Нэмүү өртөг шингэсэн бүтээгдэхүүн үйлдвэрлэж, экспортын чанарыг сайжруулна',
+          'Түүхий эдийг боловсруулалгүй шууд гадагш гаргах хэмжээг нэмэгдүүлнэ',
+          'Дотоодын үйлдвэрлэлийн нэр төрлийг цөөрүүлнэ',
+          'Мэргэжлийн боловсон хүчний хэрэгцээг үгүй болгоно',
+        ],
+        correctIndex: 0,
+        explanation: 'Боловсруулах үйлдвэрлэл хөгжсэнээр түүхий эдэд нэмүү өртөг шингэж, ажлын байр болон дотоодын үйлдвэрлэлийн үр өгөөж өсдөг.',
+      },
+      {
+        id: 10,
+        stageId: 2,
+        points: 100,
+        question: 'Цахилгаан эрчим хүч үйлдвэрлэхэд дулааны цахилгаан станц (ДЦС) болон сэргээгдэх эрчим хүчний эх үүсвэр (нар, салхи, усан)-ийн ялгаатай талын талаар аль нь зөв бэ?',
+        options: [
+          'Сэргээгдэх эрчим хүч нь нүүрс шатаадаггүй ч цаг агаар, улирлаас хамаардаг',
+          'ДЦС нь зөвхөн нарны гэрлээр ажилладаг',
+          'Салхин станц нь их хэмжээний нүүрсний үнс ялгаруулдаг',
+          'Усан цахилгаан станц усны урсгал огт шаарддаггүй',
+        ],
+        correctIndex: 0,
+        explanation: 'Нар, салхины эрчим хүч нь хүлэмжийн хий бага ялгаруулдаг ч цаг агаарын нөхцөлөөс хамаардаг тул эрчим хүчний системийн тэнцвэрт байдал чухал.',
+      },
+      {
+        id: 11,
+        stageId: 2,
+        points: 100,
+        question: 'Уул уурхайн олборлох үйлдвэрлэл өргөжих үед байгаль орчинд үүсэж болох сөрөг нөлөөллийг бууруулах үндсэн арга зам аль нь вэ?',
+        options: [
+          'Эвдэрсэн газрыг нөхөн сэргээхгүй орхих',
+          'Техникийн болон биологийн нөхөн сэргээлт хийж, ус, тоосны хяналт тавих',
+          'Хяналтын системийг зөвхөн олборлолт дууссанаас 20 жилийн дараа эхлүүлэх',
+          'Голын гольдролыг зөвшөөрөлгүй өөрчлөх',
+        ],
+        correctIndex: 1,
+        explanation: 'Уул уурхайн нөлөөллийг багасгахад олборлолтын явцад болон дараа нь нөхөн сэргээлт хийх, байгаль орчны стандартыг мөрдөх шаардлагатай.',
+      },
+      {
+        id: 12,
+        stageId: 2,
+        points: 100,
+        question: 'Хүнсний үйлдвэрлэл (сүү, мах, гурил, ундаа гэх мэт) яагаад хүн амын төвлөрөл болон түүхий эдийн нийлүүлэлттэй нягт уялдаатай байдаг вэ?',
+        options: [
+          'Бүтээгдэхүүний хадгалах хугацаа, тээвэрлэлт ба өдөр тутмын хэрэгцээтэй холбоотой',
+          'Хүнсний бүтээгдэхүүн нь зөвхөн хүнд металлын хүдрээс гарган авдаг',
+          'Хүн амын тоо хүнсний эрэлтэд нөлөөлдөггүй',
+          'Зөвхөн усан замаар тээвэрлэх боломжтой байдаг',
+        ],
+        correctIndex: 0,
+        explanation: 'Хүнсний бүтээгдэхүүн нь өдөр тутмын хэрэгцээ бөгөөд чанар, аюулгүй байдлыг хадгалахын тулд түүхий эд ба зах зээлтэй уялдаатай байдаг.',
+      },
+      {
+        id: 13,
+        stageId: 2,
+        points: 100,
+        question: 'Хөнгөн үйлдвэрлэл (нэхмэл, сүлжмэл, арьс шир, гутал, оёдол)-ийн гол онцлог шинжийг зөв тодорхойлсон хэсгийг сонгоно уу.',
+        options: [
+          'Хүнд машин, төмөр замын зүтгүүр угсардаг салбар',
+          'Өргөн хэрэглээний бараа үйлдвэрлэдэг, харьцангуй хурдан эргэлттэй салбар',
+          'Зөвхөн газрын тос олборлодог салбар',
+          'Хүн амд ямар ч өргөн хэрэглээний бүтээгдэхүүн нийлүүлдэггүй',
+        ],
+        correctIndex: 1,
+        explanation: 'Хөнгөн үйлдвэрлэл нь хүн амын өргөн хэрэглээний бүтээгдэхүүн үйлдвэрлэдэг бөгөөд хөрөнгийн эргэлт харьцангуй хурдан байдаг.',
+      },
+      {
+        id: 14,
+        stageId: 2,
+        points: 100,
+        question: 'Аж үйлдвэрийн хөгжлийн орчин үеийн чиг хандлагад аль нь илүү нийцэх вэ?',
+        options: [
+          'Эрчим хүчний хэмнэлттэй технологи, хог хаягдлын дахин боловсруулалт',
+          'Бүх үйлдвэрийг нэг жижиг талбайд хэт төвлөрүүлж агаар бохирдуулах',
+          'Технологийн шинэчлэл хийхгүйгээр хуучирсан тоног төхөөрөмжийг удаан ажиллуулах',
+          'Байгалийн нөөцийг тооцоогүй ихээр ашиглах',
+        ],
+        correctIndex: 0,
+        explanation: 'Орчин үеийн үйлдвэрлэл нь нөөцийн хэмнэлт, цэвэр технологи, дахин боловсруулалтаар өрсөлдөх чадвараа нэмэгдүүлдэг.',
+      },
+      {
+        id: 15,
+        stageId: 2,
+        points: 100,
+        question: 'Боловсруулах үйлдвэрлэлийн кластер (бөөгнөрөл) бий болох нь ямар давуу талтай вэ?',
+        options: [
+          'Нийлүүлэлтийн сүлжээ, дэд бүтэц, мэргэжилтэй боловсон хүчний хуваалцаа сайжирна',
+          'Тээврийн болон үйлдвэрлэлийн бүх холбоо тасарна',
+          'Бүтээгдэхүүний чанарын хяналт бүрэн зогсоно',
+          'Зөвхөн нэг төрлийн жижиг дэлгүүрээр хязгаарлагдана',
+        ],
+        correctIndex: 0,
+        explanation: 'Үйлдвэрлэлийн бөөгнөрөл нь дэд бүтэц, нийлүүлэлт, хамтын ажиллагааг дэмжиж зардлыг оновчтой болгоход тусалдаг.',
+      },
+
+      // ----------------- БҮЛЭГ 7. ДЭД БҮТЭЦ (8 асуулт) -----------------
+      {
+        id: 16,
+        stageId: 3,
+        points: 100,
+        question: 'Дэд бүтцийг ерөнхийд нь үйлдвэрлэлийн ба нийгмийн (үйлчилгээний) гэж ангилдаг бол дараах төрлүүдийн аль нь дэд бүтцийн чухал бүрэлдэхүүн хэсэг вэ?',
+        options: [
+          'Зам тээвэр, эрчим хүч, холбоо мэдээлэл ба боловсрол, эрүүл мэндийн сүлжээ',
+          'Зөвхөн уулын голын усны урсгал',
+          'Байгалийн зэрлэг ургамлын тархац',
+          'Цаг уурын улирлын нэршил',
+        ],
+        correctIndex: 0,
+        explanation: 'Дэд бүтэц нь эдийн засаг болон хүн амын амьдралын хэвийн үйл ажиллагааг хангах зам тээвэр, холбоо, эрчим хүч, нийгмийн үйлчилгээний цогц юм.',
+      },
+      {
+        id: 17,
+        stageId: 3,
+        points: 100,
+        question: 'Их хэмжээний, хүнд жинтэй ачааг харьцангуй хямд өртгөөр хол зайд тогтмол хуваариар тээвэрлэхэд аль тээврийн төрөл илүү тохиромжтой вэ?',
+        options: [
+          'Унадаг дугуйн зам',
+          'Төмөр замын тээвэр',
+          'Явган аяллын жим',
+          'Жижиг суудлын такси',
+        ],
+        correctIndex: 1,
+        explanation: 'Төмөр замын тээвэр нь их хэмжээний ачааг урт зайд тогтмол, харьцангуй бага зардлаар тээвэрлэх өндөр хүчин чадалтай.',
+      },
+      {
+        id: 18,
+        stageId: 3,
+        points: 100,
+        question: 'Авто замын тээврийн гол давуу тал аль нь вэ?',
+        options: [
+          'Хаалганаас хаалганд хүрэх уян хатан байдал ба суурин газруудыг шууд холбох чадвар',
+          'Далайг гатлан тив хооронд шууд хөвөх чадвар',
+          'Огт зам тавих шаардлагагүйгээр агаарт нисэх чадвар',
+          'Тээврийн хэрэгсэл шаардахгүйгээр мэдээлэл дамжуулах чадвар',
+        ],
+        correctIndex: 0,
+        explanation: 'Авто тээвэр нь уян хатан бөгөөд хот, суурин газар, үйлдвэр, зах зээлийг шууд холбоход өргөн ашиглагддаг.',
+      },
+      {
+        id: 19,
+        stageId: 3,
+        points: 100,
+        question: 'Үйлчилгээний салбар (худалдаа, банк санхүү, боловсрол, эрүүл мэнд, харилцаа холбоо) яагаад хот суурин газарт илүү төвлөрдөг вэ?',
+        options: [
+          'Хүн амын нягтаршил ба хэрэглэгчийн эрэлт төвлөрсөн байдагтай холбоотой',
+          'Хүн ам огт амьдардаггүй тул',
+          'Зөвхөн зуны гурван сард ажилладаг тул',
+          'Тээврийн хэрэгсэл хориотой байдаг тул',
+        ],
+        correctIndex: 0,
+        explanation: 'Үйлчилгээний салбарын хэрэглэгчид хот суурин газарт төвлөрдөг тул үйлчилгээний хүртээмж, төрөл зүйл энд илүү өндөр байдаг.',
+      },
+      {
+        id: 20,
+        stageId: 3,
+        points: 100,
+        question: 'Аялал жуулчлал хөгжихөд байгалийн болон соёлын нөөцөөс гадна ямар дэд бүтэц зайлшгүй шаардлагатай вэ?',
+        options: [
+          'Зам тээвэр, байрлах байр (зочид буудал, жуулчны бааз), холбоо ба аюулгүй байдлын үйлчилгээ',
+          'Зөвхөн нүүрсний уурхайн гүний цооног',
+          'Хүн амын нэвтрэхийг хориглосон хаалттай бүс',
+          'Аялагчдын мэдээллийг нуун дарагдуулах систем',
+        ],
+        correctIndex: 0,
+        explanation: 'Жуулчид аюулгүй, тав тухтай зорчих, байрлах, мэдээлэл авахын тулд тээвэр, байр сууц, үйлчилгээний дэд бүтэц чухал.',
+      },
+      {
+        id: 21,
+        stageId: 3,
+        points: 100,
+        question: 'Аялал жуулчлалын эерэг талуудын нэг нь аль вэ?',
+        options: [
+          'Орон нутгийн эдийн засгийг дэмжиж, соёлын өвийг таниулах, ажлын байр бий болгох',
+          'Түүх соёлын дурсгалыг зориудаар эвдэх',
+          'Орон нутгийн иргэдийн орлогыг бууруулах',
+          'Байгалийн цэвэр усыг бохирдуулах',
+        ],
+        correctIndex: 0,
+        explanation: 'Аялал жуулчлал нь орон нутгийн орлогыг нэмэгдүүлж, үйлчилгээний салбарыг хөгжүүлэх, соёлын солилцоог өргөжүүлэх эерэг нөлөөтэй.',
+      },
+      {
+        id: 22,
+        stageId: 3,
+        points: 100,
+        question: 'Аялал жуулчлалын сөрөг талуудыг хэрхэн зөв зохицуулж бууруулах вэ?',
+        options: [
+          'Зөвшөөрөлгүй зам гаргах, хог хаяхыг зөвшөөрөх',
+          'Хүлээн авах даацыг тогтоох, хог хаягдлын менежмент ба эко аялалыг дэмжих',
+          'Байгаль хамгааллын бүх дүрмийг цуцлах',
+          'Жуулчдын аюулгүй байдлыг хайхрахгүй орхих',
+        ],
+        correctIndex: 1,
+        explanation: 'Байгалийн даацад тохируулсан аялал жуулчлал, хог хаягдлын зохистой удирдлага нь сөрөг нөлөөг хязгаарладаг.',
+      },
+      {
+        id: 23,
+        stageId: 3,
+        points: 100,
+        question: 'Мэдээлэл, харилцаа холбооны дэд бүтэц сайжрах нь орон нутгийн хөгжилд ямар ач холбогдолтой вэ?',
+        options: [
+          'Цахим үйлчилгээ, боловсрол, бизнес, зах зээлийн мэдээллийн хүртээмжийг нэмэгдүүлнэ',
+          'Зөвхөн цаасан шуудангийн хэрэглээг зогсооно',
+          'Мэдээлэл солилцох боломжийг хязгаарлана',
+          'Орон нутгийг бусад бүсээс бүрэн тусгаарлана',
+        ],
+        correctIndex: 0,
+        explanation: 'Холбоо, мэдээллийн дэд бүтэц нь зайнаас суралцах, цахим засаглал, худалдаа үйлчилгээний хүртээмжийг өргөжүүлдэг.',
+      },
+
+      // ----------------- БҮЛЭГ 8. БҮС НУТАГ (7 асуулт) -----------------
+      {
+        id: 24,
+        stageId: 4,
+        points: 100,
+        question: 'Газар зүйд бүс нутгийг ялган тодорхойлохдоо ямар шалгуур, шинж чанаруудыг харгалзан үздэг вэ?',
+        options: [
+          'Байгалийн нөхцөл, нөөц, хүн ам, эдийн засаг, түүх соёлын нийтлэг шинжүүд',
+          'Зөвхөн нэг айлын хашааны хэмжээ',
+          'Санамсаргүй тоон дараалал',
+          'Зөвхөн нэг өдрийн агаарын температур',
+        ],
+        correctIndex: 0,
+        explanation: 'Бүс нутаг нь байгаль, хүн ам, эдийн засаг, дэд бүтцийн харьцангуй нэгдмэл шинж чанар болон дотоод уялдаа холбоогоор ялгардаг.',
+      },
+      {
+        id: 25,
+        stageId: 4,
+        points: 100,
+        question: 'Хүрээлэн буй орчны бохирдлын эх үүсвэрийг зөв тодорхойлсон хэсгийг сонгоно уу.',
+        options: [
+          'Зөвхөн мод тарих үйл ажиллагаа',
+          'Зохисгүй хаягдсан хог хаягдал, утаа, бохир ус ба химийн бодисын алдагдал',
+          'Цэвэр усны эх булгаас уух ус авах',
+          'Байгалийн цэцэрлэгт хүрээлэнг хамгаалах',
+        ],
+        correctIndex: 1,
+        explanation: 'Агаар, ус, хөрсний бохирдол нь дулааны утаа, үйлдвэр ба ахуйн хаягдал, зохисгүй химийн хэрэглээнээс үүдэлтэй.',
+      },
+      {
+        id: 26,
+        stageId: 4,
+        points: 100,
+        question: 'Байгаль хамгаалах үйл ажиллагаа болон экологийн бодлогын гол зорилго юу вэ?',
+        options: [
+          'Байгалийн тэнцвэрт байдал, биологийн олон янз байдлыг хадгалж, нөөцийг зохистой ашиглах',
+          'Байгалийн нөөцийг богино хугацаанд бүрэн шавхах',
+          'Хамгаалалттай газар нутгийг үгүй болгох',
+          'Бохирдлын хэмжилтийг зогсоох',
+        ],
+        correctIndex: 0,
+        explanation: 'Экологийн бодлого нь экосистемийн тогтвортой байдлыг хадгалж, байгаль ба хүний шүтэлцээг тэнцвэржүүлэхэд чиглэдэг.',
+      },
+      {
+        id: 27,
+        stageId: 4,
+        points: 100,
+        question: 'Хүрээлэн буй орчныг хамгаалах үр дүнтэй арга замд аль нь багтах вэ?',
+        options: [
+          'Хог хаягдлыг ангилан ялгах, ногоон байгууламж нэмэгдүүлэх, бохирдлыг хянах',
+          'Гол мөрний эрэг дээр хог асгах',
+          'Ой модыг зөвшөөрөлгүй огтлох',
+          'Агаар шүүгчгүй зуухыг хяналтгүй ашиглах',
+        ],
+        correctIndex: 0,
+        explanation: 'Хог хаягдлын менежмент, ногоон байгууламж, бохирдлын хяналт нь орчны чанарыг сайжруулах бодит арга замууд юм.',
+      },
+      {
+        id: 28,
+        stageId: 4,
+        points: 100,
+        question: 'Тогтвортой хөгжлийн үзэл санааны гол зарчим юу вэ?',
+        options: [
+          'Өнөөгийн үеийнхний хэрэгцээг хойч үеийнхний өөрийн хэрэгцээг хангах боломжийг алдагдуулахгүйгээр хангах',
+          'Эдийн засгийн өсөлтийн төлөө байгаль орчин, нийгмийн тэнцвэрийг бүрэн үл тоомсорлох',
+          'Зөвхөн өнөөдрийг бодож нөөцийг хязгааргүй зарцуулах',
+          'Хөгжлийн төлөвлөлтгүйгээр үйлдвэрлэл явуулах',
+        ],
+        correctIndex: 0,
+        explanation: 'Тогтвортой хөгжил нь эдийн засаг, нийгэм, байгаль орчны тэнцвэрийг хадгалж, ирээдүй хойч үеийнхээ нөөцийг хамгаалах зарчим юм.',
+      },
+      {
+        id: 29,
+        stageId: 4,
+        points: 100,
+        question: 'Бүс нутгийн хөгжлийн ялгааг багасгахын тулд орон нутгийн давуу талд тулгуурлан ямар алхам хийх нь зүйтэй вэ?',
+        options: [
+          'Орон нутгийн нөөц, дэд бүтэц, хүний нөөцөд тохирсон салбарыг дэмжих',
+          'Бүх бүс нутагт ижил бус, тохиромжгүй үйлдвэр албадан байгуулах',
+          'Орон нутгийн залуучуудыг боловсрол эзэмших боломжоос холдуулах',
+          'Дэд бүтцийн засвар үйлчилгээг зогсоох',
+        ],
+        correctIndex: 0,
+        explanation: 'Бүс нутаг бүрийн байгаль, нөөц, хэрэгцээнд тохирсон хөгжлийн бодлого хэрэгжүүлэх нь тэнцвэртэй хөгжлийг дэмждэг.',
+      },
+      {
+        id: 30,
+        stageId: 4,
+        points: 100,
+        question: 'Сурагч бид өдөр тутмын амьдралдаа тогтвортой хөгжилд хувь нэмэр оруулах хамгийн энгийн бөгөөд чухал алхам аль нь вэ?',
+        options: [
+          'Ус, эрчим хүч, цаас, хэрэглээгээ хэмнэж, хог хаягдлыг ангилан хаях',
+          'Нэг удаагийн хуванцар савыг эмх замбараагүй хаях',
+          'Гэрлийн унтраалга ба усыг шаардлагагүй үед илүү орхих',
+          'Байгаль хамгааллын мэдээллийг үл тоох',
+        ],
+        correctIndex: 0,
+        explanation: 'Өдөр тутмын нөөцийн хэмнэлт, хог хаягдлын зөв зохицуулалт, байгальд ээлтэй дадал нь тогтвортой хөгжлийн суурь юм.',
+      },
+    ];
+
+    const OPTION_LETTERS = ['А', 'Б', 'В', 'Г'];
+    const TOTAL_TIME_SECONDS = 15 * 60; // 15:00 минут
+
+    // =========================================================================
+    // 2. ХАДГАЛАЛТ (REALTIME DB + LOCALSTORAGE FALLBACK) БА ТӨЛӨВ
+    // =========================================================================
+    const KEYS = {
+      leaderboard: 'geo9_v2_leaderboard',
+      requests: 'geo9_v2_login_requests',
+      teacherPin: 'geo9_v2_teacher_pin',
+      sound: 'geo9_v2_sound_enabled',
+      cloudConfig: 'geo9_v2_cloud_config',
+    };
+    const DEFAULT_TEACHER_PIN = '1234';
+    const DEFAULT_ROOM = 'geo9_default';
+
+    function safeGetJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        const parsed = JSON.parse(raw);
+        return parsed ?? fallback;
+      } catch (_) {
+        return fallback;
+      }
+    }
+
+    function safeSetJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (_) {}
+    }
+
+    function loadCloudConfig() {
+      const cfg = safeGetJSON(KEYS.cloudConfig, null);
+      if (!cfg || typeof cfg !== 'object') {
+        return { databaseURL: '', apiKey: '', room: DEFAULT_ROOM };
+      }
+      const cleanRoom = String(cfg.room || DEFAULT_ROOM)
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, '_') || DEFAULT_ROOM;
+      return {
+        databaseURL: String(cfg.databaseURL || '').trim().replace(/\/+$/, ''),
+        apiKey: String(cfg.apiKey || '').trim(),
+        room: cleanRoom,
+      };
+    }
+
+    function saveCloudConfig(cfg) {
+      const cleanRoom = String(cfg.room || DEFAULT_ROOM)
+        .trim()
+        .replace(/[^a-zA-Z0-9_-]/g, '_') || DEFAULT_ROOM;
+      safeSetJSON(KEYS.cloudConfig, {
+        databaseURL: String(cfg.databaseURL || '').trim().replace(/\/+$/, ''),
+        apiKey: String(cfg.apiKey || '').trim(),
+        room: cleanRoom,
+      });
+    }
+
+    function isCloudConfigured() {
+      const cfg = loadCloudConfig();
+      return Boolean(cfg.databaseURL && /^https?:\/\//i.test(cfg.databaseURL));
+    }
+
+    const cloudRuntime = {
+      connected: false,
+      db: null,
+      room: DEFAULT_ROOM,
+      unsubRequests: null,
+      unsubLeaderboard: null,
+    };
+
+    function disconnectCloudListeners() {
+      try {
+        if (typeof cloudRuntime.unsubRequests === 'function') cloudRuntime.unsubRequests();
+      } catch (_) {}
+      try {
+        if (typeof cloudRuntime.unsubLeaderboard === 'function') cloudRuntime.unsubLeaderboard();
+      } catch (_) {}
+      cloudRuntime.unsubRequests = null;
+      cloudRuntime.unsubLeaderboard = null;
+      cloudRuntime.db = null;
+      cloudRuntime.connected = false;
+    }
+
+    function updateCloudBadgeUI() {
+      const dot = document.getElementById('cloud-status-dot');
+      const label = document.getElementById('cloud-status-label');
+      const cfg = loadCloudConfig();
+      if (!dot || !label) return;
+
+      if (isCloudConfigured()) {
+        dot.textContent = cloudRuntime.connected ? '🟢' : '🟡';
+        label.textContent = cloudRuntime.connected
+          ? `Онлайн (${cfg.room})`
+          : `Холбогдож байна (${cfg.room})`;
+      } else {
+        dot.textContent = '⚪';
+        label.textContent = 'Локал горим';
+      }
+    }
+
+    function getRoomRef(subPath) {
+      if (!cloudRuntime.db) return null;
+      return ref(cloudRuntime.db, `geo9_rooms/${cloudRuntime.room}/${subPath}`);
+    }
+
+    function initCloudSync() {
+      disconnectCloudListeners();
+      const cfg = loadCloudConfig();
+      cloudRuntime.room = cfg.room;
+
+      if (!isCloudConfigured()) {
+        updateCloudBadgeUI();
+        return;
+      }
+
+      try {
+        const appName = `geo9_app_${cfg.room}_${Date.now().toString(36)}`;
+        const firebaseOptions = {
+          databaseURL: cfg.databaseURL,
+          apiKey: cfg.apiKey || 'demo-api-key',
+          projectId: 'geo9-quiz-sync',
+        };
+        const app = initializeApp(firebaseOptions, appName);
+        const db = getDatabase(app);
+        cloudRuntime.db = db;
+        cloudRuntime.connected = true;
+        updateCloudBadgeUI();
+
+        const reqsRef = getRoomRef('requests');
+        if (reqsRef) {
+          cloudRuntime.unsubRequests = onValue(
+            reqsRef,
+            (snapshot) => {
+              cloudRuntime.connected = true;
+              updateCloudBadgeUI();
+              const val = snapshot.val();
+              const list = val && typeof val === 'object'
+                ? Object.values(val).filter(Boolean)
+                : [];
+              list.sort((a, b) => (b.createdAtMs || 0) - (a.createdAtMs || 0));
+              safeSetJSON(KEYS.requests, list);
+              updatePendingBadge();
+              checkRequestApprovalOnce();
+              if (state.view === 'teacher' && state.teacherUnlocked) {
+                renderTeacherView();
+              }
+            },
+            () => {
+              cloudRuntime.connected = false;
+              updateCloudBadgeUI();
+            }
+          );
+        }
+
+        const lbRef = getRoomRef('leaderboard');
+        if (lbRef) {
+          cloudRuntime.unsubLeaderboard = onValue(
+            lbRef,
+            (snapshot) => {
+              cloudRuntime.connected = true;
+              updateCloudBadgeUI();
+              const val = snapshot.val();
+              const list = val && typeof val === 'object'
+                ? Object.values(val).filter(Boolean)
+                : [];
+              safeSetJSON(KEYS.leaderboard, sortLeaderboardEntries(list));
+              if (state.view === 'login') {
+                renderMiniLeaderboard();
+              } else if (state.view === 'leaderboard') {
+                renderLeaderboardView();
+              }
+            },
+            () => {
+              cloudRuntime.connected = false;
+              updateCloudBadgeUI();
+            }
+          );
+        }
+      } catch (_) {
+        cloudRuntime.connected = false;
+        updateCloudBadgeUI();
+      }
+    }
+
+    function getTeacherPin() {
+      try {
+        const val = localStorage.getItem(KEYS.teacherPin);
+        return val && val.trim().length >= 4 ? val.trim() : DEFAULT_TEACHER_PIN;
+      } catch (_) {
+        return DEFAULT_TEACHER_PIN;
+      }
+    }
+
+    function setTeacherPin(newPin) {
+      try {
+        localStorage.setItem(KEYS.teacherPin, newPin);
+      } catch (_) {}
+    }
+
+    function isSoundEnabled() {
+      try {
+        const val = localStorage.getItem(KEYS.sound);
+        return val === null ? true : val === 'true';
+      } catch (_) {
+        return true;
+      }
+    }
+
+    function setSoundEnabled(flag) {
+      try {
+        localStorage.setItem(KEYS.sound, String(flag));
+      } catch (_) {}
+    }
+
+    function loadLeaderboard() {
+      const list = safeGetJSON(KEYS.leaderboard, []);
+      return Array.isArray(list) ? list : [];
+    }
+
+    function saveLeaderboard(list) {
+      const sorted = sortLeaderboardEntries(list);
+      safeSetJSON(KEYS.leaderboard, sorted);
+      if (isCloudConfigured() && cloudRuntime.db) {
+        try {
+          const mapObj = {};
+          for (const item of sorted) {
+            if (item && item.id) mapObj[item.id] = item;
+          }
+          set(getRoomRef('leaderboard'), mapObj).catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    function appendLeaderboardEntry(entry) {
+      const current = loadLeaderboard();
+      const next = sortLeaderboardEntries([...current, entry]);
+      safeSetJSON(KEYS.leaderboard, next);
+      if (isCloudConfigured() && cloudRuntime.db && entry && entry.id) {
+        try {
+          set(ref(cloudRuntime.db, `geo9_rooms/${cloudRuntime.room}/leaderboard/${entry.id}`), entry).catch(() => {});
+        } catch (_) {}
+      }
+      return next;
+    }
+
+    function loadRequests() {
+      const list = safeGetJSON(KEYS.requests, []);
+      return Array.isArray(list) ? list : [];
+    }
+
+    function saveRequests(list) {
+      safeSetJSON(KEYS.requests, list);
+      updatePendingBadge();
+    }
+
+    function upsertLoginRequest(reqObj) {
+      const current = loadRequests().filter((r) => r.id !== reqObj.id);
+      const next = [reqObj, ...current];
+      saveRequests(next);
+      if (isCloudConfigured() && cloudRuntime.db && reqObj && reqObj.id) {
+        try {
+          set(ref(cloudRuntime.db, `geo9_rooms/${cloudRuntime.room}/requests/${reqObj.id}`), reqObj).catch(() => {});
+        } catch (_) {}
+      }
+    }
+
+    function updateLoginRequestStatus(requestId, status, decidedAt) {
+      const current = loadRequests();
+      const target = current.find((r) => r.id === requestId);
+      if (target) {
+        target.status = status;
+        target.decidedAt = decidedAt;
+      }
+      saveRequests(current);
+      if (isCloudConfigured() && cloudRuntime.db && requestId) {
+        try {
+          update(ref(cloudRuntime.db, `geo9_rooms/${cloudRuntime.room}/requests/${requestId}`), {
+            status,
+            decidedAt,
+          }).catch(() => {});
+        } catch (_) {}
+      }
+      return target || null;
+    }
+
+    function clearResolvedRequestsStore() {
+      const pendingOnly = loadRequests().filter((r) => r.status === 'pending');
+      const resolvedIds = loadRequests()
+        .filter((r) => r.status !== 'pending')
+        .map((r) => r.id);
+      saveRequests(pendingOnly);
+      if (isCloudConfigured() && cloudRuntime.db && resolvedIds.length > 0) {
+        for (const id of resolvedIds) {
+          try {
+            remove(ref(cloudRuntime.db, `geo9_rooms/${cloudRuntime.room}/requests/${id}`)).catch(() => {});
+          } catch (_) {}
+        }
+      }
+    }
+
+    function updatePendingBadge() {
+      const badge = document.getElementById('pending-requests-badge');
+      if (!badge) return;
+      const count = loadRequests().filter((r) => r.status === 'pending').length;
+      if (count > 0) {
+        badge.textContent = String(count);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    const state = {
+      view: 'login', // 'login' | 'game' | 'summary' | 'leaderboard' | 'teacher'
+      previousView: 'login',
+      studentName: '',
+      studentClass: '',
+      activeRequestId: null,
+      desiredStartStageId: 1,
+      pollTimer: null,
+      teacherUnlocked: false,
+      currentQuestionIdx: 0,
+      answers: {}, // { [questionId]: optionIndex }
+      score: 0,
+      remainingSeconds: TOTAL_TIME_SECONDS,
+      countdownInterval: null,
+      startedAtMs: null,
+      lastResult: null,
+      selectedClassFilter: 'ALL',
+      pendingConfirmAction: null, // 'reset-scores' | null
+    };
+
+    // =========================================================================
+    // 3. ДУУНЫ ЭФФЕКТ (WEB AUDIO API - ГАДНЫ ФАЙЛГҮЙ)
+    // =========================================================================
+    function playTone(type) {
+      if (!isSoundEnabled()) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        const now = ctx.currentTime;
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.exponentialRampToValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+          osc.start(now);
+          osc.stop(now + 0.23);
+        } else if (type === 'wrong') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(165, now + 0.2);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+          osc.start(now);
+          osc.stop(now + 0.25);
+        } else if (type === 'finish') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.setValueAtTime(880, now + 0.12);
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.start(now);
+          osc.stop(now + 0.34);
+        }
+      } catch (_) {}
+    }
+
+    function syncSoundIcon() {
+      const icon = document.getElementById('sound-icon');
+      if (icon) icon.textContent = isSoundEnabled() ? '🔊' : '🔇';
+    }
+
+    // =========================================================================
+    // 4. ТУСЛАХ ФУНКЦҮҮД (ЦАГ, ЭРЭМБЭЛЭЛТ, ЭКСПОРТ)
+    // =========================================================================
+    function formatMMSS(totalSec) {
+      const clamped = Math.max(0, Math.floor(totalSec));
+      const m = String(Math.floor(clamped / 60)).padStart(2, '0');
+      const s = String(clamped % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function formatClockNow() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+    }
+
+    function formatDateTimeNow() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd} ${formatClockNow()}`;
+    }
+
+    /**
+     * Эрэмбэлэлтийн дүрэм:
+     * 1. Оноо (ихээс бага)
+     * 2. Нарийвчлал % (ихээс бага)
+     * 3. Зарцуулсан хугацаа секундээр (багаас их)
+     */
+    function sortLeaderboardEntries(entries) {
+      return [...entries].sort((a, b) => {
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.accuracy !== a.accuracy) return b.accuracy - a.accuracy;
+        return a.timeUsedSec - b.timeUsedSec;
+      });
+    }
+
+    function exportLeaderboardCSV() {
+      const sorted = sortLeaderboardEntries(loadLeaderboard());
+      if (sorted.length === 0) {
+        showLeaderboardNotice('Экспортлох эрэмбийн мэдээлэл одоогоор хоосон байна.', 'info');
+        return;
+      }
+
+      const headers = ['Байр', 'Сурагчийн нэр', 'Анги бүлэг', 'Оноо', 'Зөв хариулт', 'Нийт асуулт', 'Нарийвчлал (%)', 'Зарцуулсан хугацаа', 'Огноо цаг'];
+      const rows = sorted.map((item, idx) => [
+        idx + 1,
+        item.name,
+        item.className,
+        item.score,
+        item.correctCount,
+        item.totalQuestions,
+        item.accuracy,
+        formatMMSS(item.timeUsedSec),
+        item.createdAt,
+      ]);
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map((r) => r.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','))
+        .join('\n');
+
+      try {
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `geo9_leaderboard_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showLeaderboardNotice('Тэргүүлэгчдийн самбарын CSV файл татагдлаа.', 'success');
+      } catch (_) {
+        showLeaderboardNotice('CSV файл үүсгэхэд алдаа гарлаа.', 'danger');
+      }
+    }
+
+    // =========================================================================
+    // 5. ДЭЛГЭЦ СОЛИХ БА БҮЛГИЙН ЯВЦЫН МӨР
+    // =========================================================================
+    function showView(viewName) {
+      if ((viewName === 'leaderboard' || viewName === 'teacher') && state.view !== viewName) {
+        state.previousView = state.view;
+      }
+      state.view = viewName;
+      state.pendingConfirmAction = null;
+
+      document.getElementById('view-login').classList.toggle('hidden', viewName !== 'login');
+      document.getElementById('view-game').classList.toggle('hidden', viewName !== 'game');
+      document.getElementById('view-summary').classList.toggle('hidden', viewName !== 'summary');
+      document.getElementById('view-leaderboard').classList.toggle('hidden', viewName !== 'leaderboard');
+      document.getElementById('view-teacher').classList.toggle('hidden', viewName !== 'teacher');
+
+      const hudStats = document.getElementById('live-hud-stats');
+      const isGame = viewName === 'game';
+      hudStats.classList.toggle('hidden', !isGame);
+      hudStats.classList.toggle('flex', isGame);
+
+      renderStagesProgressStrip();
+
+      if (viewName === 'login') {
+        renderChaptersOverview();
+        renderMiniLeaderboard();
+        renderStudentStatusPanel();
+        if (state.activeRequestId) startApprovalPolling();
+      } else if (viewName === 'game') {
+        renderCurrentQuestion();
+        updateHudStats();
+      } else if (viewName === 'summary') {
+        renderSummaryView();
+      } else if (viewName === 'leaderboard') {
+        renderLeaderboardView();
+      } else if (viewName === 'teacher') {
+        renderTeacherView();
+      }
+    }
+
+    function renderStagesProgressStrip() {
+      const container = document.getElementById('stages-progress-inner');
+      if (!container) return;
+
+      const currentQ = QUESTIONS[state.currentQuestionIdx] || QUESTIONS[0];
+      container.innerHTML = STAGES.map((st) => {
+        const stageQuestions = QUESTIONS.filter((q) => q.stageId === st.id);
+        const answeredInStage = stageQuestions.filter((q) => state.answers[q.id] !== undefined).length;
+        const isCurrent = state.view === 'game' && currentQ.stageId === st.id;
+
+        return `
+          <div class="px-3 py-1.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
+            isCurrent
+              ? 'bg-emerald-500/15 border-emerald-400/50 text-white'
+              : 'bg-slate-900/70 border-white/5 text-slate-300'
+          }">
+            <span class="font-bold truncate">${st.code}: ${st.title.replace(/^Бүлэг \d+\.\s*/, '')}</span>
+            <span class="font-mono text-[11px] font-bold ${
+              answeredInStage === stageQuestions.length ? 'text-emerald-300' : 'text-slate-400'
+            }">${answeredInStage}/${stageQuestions.length}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. СУРАГЧИЙН НЭВТРЭЛТ БА БАГШИЙН ЗӨВШӨӨРЛИЙН СИНХРОНЧЛОЛ
+    // =========================================================================
+    function showLoginAlert(message, type = 'error') {
+      const box = document.getElementById('login-alert');
+      box.classList.remove('hidden');
+      box.className = 'mt-4 p-3.5 rounded-2xl border text-xs sm:text-sm font-medium';
+      if (type === 'error') {
+        box.classList.add('bg-rose-500/15', 'border-rose-400/40', 'text-rose-200');
+      } else {
+        box.classList.add('bg-cyan-500/15', 'border-cyan-400/40', 'text-cyan-200');
+      }
+      box.textContent = message;
+    }
+
+    function hideLoginAlert() {
+      const box = document.getElementById('login-alert');
+      if (box) box.classList.add('hidden');
+    }
+
+    function stopApprovalPolling() {
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
+    }
+
+    function createLoginRequest(name, className, startStageId) {
+      const newReq = {
+        id: `req_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name,
+        className,
+        startStageId,
+        status: 'pending', // 'pending' | 'approved' | 'rejected'
+        requestedAt: formatClockNow(),
+        decidedAt: null,
+        createdAtMs: Date.now(),
+      };
+      upsertLoginRequest(newReq);
+
+      state.studentName = name;
+      state.studentClass = className;
+      state.desiredStartStageId = startStageId;
+      state.activeRequestId = newReq.id;
+
+      hideLoginAlert();
+      renderStudentStatusPanel();
+      startApprovalPolling();
+    }
+
+    function renderStudentStatusPanel() {
+      const panel = document.getElementById('student-status-panel');
+      const iconEl = document.getElementById('status-panel-icon');
+      const titleEl = document.getElementById('status-panel-title');
+      const metaEl = document.getElementById('status-panel-meta');
+      const badgeEl = document.getElementById('status-panel-badge');
+      const descEl = document.getElementById('status-panel-desc');
+      const resendBtn = document.getElementById('btn-resend-login-request');
+
+      if (!state.activeRequestId) {
+        panel.classList.add('hidden');
+        return;
+      }
+
+      const req = loadRequests().find((r) => r.id === state.activeRequestId);
+      if (!req) {
+        state.activeRequestId = null;
+        panel.classList.add('hidden');
+        return;
+      }
+
+      panel.classList.remove('hidden');
+      const stObj = STAGES.find((s) => s.id === req.startStageId) || STAGES[0];
+      metaEl.textContent = `${req.name} • ${req.className} • Хүсэлт: ${req.requestedAt} • ${stObj.code}`;
+
+      panel.classList.remove('border-amber-400/40', 'border-rose-400/40', 'border-emerald-400/40');
+      badgeEl.className = 'px-2.5 py-1 rounded-full text-xs font-extrabold';
+
+      if (req.status === 'pending') {
+        panel.classList.add('border-amber-400/40');
+        iconEl.textContent = '⏳';
+        titleEl.textContent = 'Багшийн зөвшөөрөл хүлээж байна...';
+        badgeEl.textContent = 'Хүлээгдэж буй';
+        badgeEl.classList.add('bg-amber-400/20', 'text-amber-300', 'border', 'border-amber-400/40');
+        descEl.textContent = 'Багш "Багшийн хэсэг" цэснээс хүсэлтийг зөвшөөрмөгц 15 минутын сорил автоматаар эхэлнэ.';
+        resendBtn.classList.add('hidden');
+      } else if (req.status === 'rejected') {
+        panel.classList.add('border-rose-400/40');
+        iconEl.textContent = '⛔';
+        titleEl.textContent = 'Нэвтрэх хүсэлт татгалзагдлаа';
+        badgeEl.textContent = 'Татгалзсан';
+        badgeEl.classList.add('bg-rose-500/20', 'text-rose-300', 'border', 'border-rose-400/40');
+        descEl.textContent = 'Таны хүсэлт түр татгалзагдсан байна. Багштайгаа тодруулж дахин хүсэлт илгээх боломжтой.';
+        resendBtn.classList.remove('hidden');
+      } else if (req.status === 'approved') {
+        panel.classList.add('border-emerald-400/40');
+        iconEl.textContent = '✅';
+        titleEl.textContent = 'Зөвшөөрөгдлөө! Сорил эхэлж байна...';
+        badgeEl.textContent = 'Зөвшөөрсөн';
+        badgeEl.classList.add('bg-emerald-500/20', 'text-emerald-300', 'border', 'border-emerald-400/40');
+        descEl.textContent = 'Амжилт хүсье! 15:00 цаг эхэллээ.';
+        resendBtn.classList.add('hidden');
+      }
+    }
+
+    function checkRequestApprovalOnce() {
+      if (!state.activeRequestId) return;
+      const req = loadRequests().find((r) => r.id === state.activeRequestId);
+      if (!req) {
+        renderStudentStatusPanel();
+        return;
+      }
+      renderStudentStatusPanel();
+      if (req.status === 'approved') {
+        stopApprovalPolling();
+        state.activeRequestId = null;
+        startQuizSession(req.name, req.className, req.startStageId || 1);
+      }
+    }
+
+    function startApprovalPolling() {
+      stopApprovalPolling();
+      checkRequestApprovalOnce();
+      state.pollTimer = setInterval(checkRequestApprovalOnce, 700);
+    }
+
+    function renderChaptersOverview() {
+      const grid = document.getElementById('chapters-overview-grid');
+      if (!grid) return;
+
+      grid.innerHTML = STAGES.map((st) => {
+        const count = QUESTIONS.filter((q) => q.stageId === st.id).length;
+        return `
+          <div class="bg-slate-900/85 border border-white/10 rounded-2xl p-5 flex flex-col justify-between gap-4">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-emerald-300">${st.code}</span>
+                <span class="text-xs font-mono text-slate-400">${count} асуулт</span>
+              </div>
+              <h3 class="text-base font-extrabold text-white">${st.title}</h3>
+              <p class="text-xs text-slate-400 leading-relaxed">${st.subtitle}</p>
+            </div>
+            <div class="text-[11px] text-cyan-300/90 font-semibold">
+              Нэвтрэх хүсэлт илгээхэд бүлгээ сонгох боломжтой
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function renderMiniLeaderboard() {
+      const listEl = document.getElementById('mini-leaderboard-list');
+      if (!listEl) return;
+
+      const sorted = sortLeaderboardEntries(loadLeaderboard()).slice(0, 5);
+      if (sorted.length === 0) {
+        listEl.innerHTML = `
+          <div class="p-6 rounded-2xl bg-slate-950/70 border border-white/5 text-center text-xs sm:text-sm text-slate-400">
+            Одоогоор бүртгэгдсэн үр дүн алга байна. Анхны оролцогч болоорой!
+          </div>
+        `;
+        return;
+      }
+
+      const medals = ['🥇', '🥈', '🥉'];
+      listEl.innerHTML = sorted.map((entry, idx) => {
+        const rankMark = medals[idx] || `#${idx + 1}`;
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-950/85 border border-white/10 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="text-base font-black w-7 text-center shrink-0">${rankMark}</span>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">${entry.name}</div>
+                <div class="text-xs text-slate-400">${entry.className} • ${entry.accuracy}% • ${formatMMSS(entry.timeUsedSec)}</div>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-base font-black text-emerald-400">${entry.score}</div>
+              <div class="text-[10px] text-slate-500">оноо</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. ТОГЛООМЫН ЯВЦ БА 15:00 ЦАГ ХЭМЖИГЧ
+    // =========================================================================
+    function startQuizSession(studentName, studentClass, startStageId = 1) {
+      stopCountdownTimer();
+      state.studentName = studentName;
+      state.studentClass = studentClass;
+      state.answers = {};
+      state.score = 0;
+      state.remainingSeconds = TOTAL_TIME_SECONDS;
+      state.startedAtMs = Date.now();
+      state.lastResult = null;
+
+      const firstIdx = QUESTIONS.findIndex((q) => q.stageId === Number(startStageId));
+      state.currentQuestionIdx = firstIdx >= 0 ? firstIdx : 0;
+
+      updateTimerDisplay();
+      updateHudStats();
+      startCountdownTimer();
+      showView('game');
+    }
+
+    function stopCountdownTimer() {
+      if (state.countdownInterval) {
+        clearInterval(state.countdownInterval);
+        state.countdownInterval = null;
+      }
+    }
+
+    function updateTimerDisplay() {
+      const display = document.getElementById('timer-display');
+      const box = document.getElementById('timer-box');
+      if (display) display.textContent = formatMMSS(state.remainingSeconds);
+
+      if (box) {
+        const isLow = state.view === 'game' && state.remainingSeconds <= 60;
+        box.classList.toggle('border-rose-400/70', isLow);
+        box.classList.toggle('text-rose-300', isLow);
+        box.classList.toggle('bg-rose-950/50', isLow);
+      }
+    }
+
+    function startCountdownTimer() {
+      stopCountdownTimer();
+      state.countdownInterval = setInterval(() => {
+        if (state.view !== 'game') return;
+        state.remainingSeconds -= 1;
+        updateTimerDisplay();
+
+        if (state.remainingSeconds <= 0) {
+          state.remainingSeconds = 0;
+          updateTimerDisplay();
+          finishQuizSession('timeout');
+        }
+      }, 1000);
+    }
+
+    function recalculateScore() {
+      let total = 0;
+      for (const q of QUESTIONS) {
+        const chosen = state.answers[q.id];
+        if (chosen !== undefined && chosen === q.correctIndex) {
+          total += q.points;
+        }
+      }
+      state.score = total;
+      updateHudStats();
+    }
+
+    function updateHudStats() {
+      const badge = document.getElementById('hud-student-badge');
+      const scoreEl = document.getElementById('hud-score-value');
+      if (badge) badge.textContent = `${state.studentName} (${state.studentClass})`;
+      if (scoreEl) scoreEl.textContent = String(state.score);
+    }
+
+    function renderCurrentQuestion() {
+      const q = QUESTIONS[state.currentQuestionIdx] || QUESTIONS[0];
+      const stage = STAGES.find((s) => s.id === q.stageId) || STAGES[0];
+      const answeredCount = Object.keys(state.answers).length;
+      const selectedOption = state.answers[q.id];
+      const hasAnswered = selectedOption !== undefined;
+
+      document.getElementById('q-stage-badge').textContent = `${stage.code} • ${stage.title}`;
+      document.getElementById('q-index-label').textContent = `Асуулт ${state.currentQuestionIdx + 1} / ${QUESTIONS.length}`;
+      document.getElementById('q-answered-count').textContent = `${answeredCount} / ${QUESTIONS.length}`;
+      document.getElementById('q-progress-bar').style.width = `${((state.currentQuestionIdx + 1) / QUESTIONS.length) * 100}%`;
+      document.getElementById('q-text').textContent = q.question;
+
+      const optionsGrid = document.getElementById('q-options-grid');
+      optionsGrid.innerHTML = q.options.map((optText, idx) => {
+        const letter = OPTION_LETTERS[idx] || String(idx + 1);
+        let cardClasses = 'bg-slate-900/90 border-white/15 hover:border-cyan-400/60 hover:bg-slate-800/80 text-white';
+        let letterClasses = 'bg-slate-800 text-slate-200 border-white/10';
+
+        if (hasAnswered) {
+          if (idx === q.correctIndex) {
+            cardClasses = 'bg-emerald-500/15 border-emerald-400 text-white';
+            letterClasses = 'bg-emerald-400 text-slate-950 border-emerald-300';
+          } else if (idx === selectedOption) {
+            cardClasses = 'bg-rose-500/15 border-rose-400 text-rose-100';
+            letterClasses = 'bg-rose-500 text-white border-rose-400';
+          } else {
+            cardClasses = 'bg-slate-950/60 border-white/5 text-slate-400 opacity-75';
+          }
+        }
+
+        return `
+          <button
+            type="button"
+            data-option-index="${idx}"
+            ${hasAnswered ? 'disabled' : ''}
+            class="option-card w-full p-4 sm:p-5 rounded-2xl border text-left flex items-start gap-3.5 ${cardClasses} ${
+              hasAnswered ? 'cursor-default' : 'cursor-pointer'
+            }"
+          >
+            <span class="w-8 h-8 rounded-xl border font-black text-xs sm:text-sm flex items-center justify-center shrink-0 ${letterClasses}">
+              ${letter}
+            </span>
+            <span class="text-xs sm:text-sm font-semibold leading-relaxed pt-1">${optText}</span>
+          </button>
+        `;
+      }).join('');
+
+      optionsGrid.querySelectorAll('[data-option-index]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (state.answers[q.id] !== undefined) return;
+          const optIdx = Number(btn.getAttribute('data-option-index'));
+          state.answers[q.id] = optIdx;
+          recalculateScore();
+          renderStagesProgressStrip();
+
+          if (optIdx === q.correctIndex) {
+            playTone('correct');
+          } else {
+            playTone('wrong');
+          }
+          renderCurrentQuestion();
+        });
+      });
+
+      const expBox = document.getElementById('q-explanation-box');
+      const fbTitle = document.getElementById('q-feedback-title');
+      const deltaEl = document.getElementById('q-points-delta');
+      const expText = document.getElementById('q-explanation-text');
+
+      if (hasAnswered) {
+        const isCorrect = selectedOption === q.correctIndex;
+        expBox.classList.remove('hidden', 'border-emerald-400/40', 'border-rose-400/40');
+        expBox.classList.add(isCorrect ? 'border-emerald-400/40' : 'border-rose-400/40');
+
+        if (isCorrect) {
+          fbTitle.className = 'text-sm sm:text-base font-extrabold text-emerald-300';
+          fbTitle.textContent = `✓ Зөв хариулт! (${OPTION_LETTERS[q.correctIndex]})`;
+          deltaEl.className = 'text-xs sm:text-sm font-mono font-extrabold text-emerald-300';
+          deltaEl.textContent = `+${q.points} оноо`;
+        } else {
+          fbTitle.className = 'text-sm sm:text-base font-extrabold text-rose-300';
+          fbTitle.textContent = `✕ Буруу хариулт • Зөв нь: ${OPTION_LETTERS[q.correctIndex]}`;
+          deltaEl.className = 'text-xs sm:text-sm font-mono font-extrabold text-rose-300';
+          deltaEl.textContent = `+0 оноо`;
+        }
+        expText.textContent = q.explanation;
+      } else {
+        expBox.classList.add('hidden');
+      }
+
+      document.getElementById('btn-prev-question').disabled = state.currentQuestionIdx === 0;
+      const nextBtn = document.getElementById('btn-next-question');
+      if (state.currentQuestionIdx === QUESTIONS.length - 1) {
+        nextBtn.textContent = 'Үр дүн харах →';
+      } else {
+        nextBtn.textContent = 'Дараагийн асуулт →';
+      }
+    }
+
+    function finishQuizSession(reason = 'completed') {
+      if (state.view !== 'game') return;
+      stopCountdownTimer();
+      playTone('finish');
+
+      const elapsedRaw = state.startedAtMs
+        ? Math.round((Date.now() - state.startedAtMs) / 1000)
+        : TOTAL_TIME_SECONDS - state.remainingSeconds;
+      const timeUsedSec = Math.min(TOTAL_TIME_SECONDS, Math.max(1, elapsedRaw));
+
+      let correctCount = 0;
+      for (const q of QUESTIONS) {
+        if (state.answers[q.id] === q.correctIndex) {
+          correctCount += 1;
+        }
+      }
+
+      const accuracy = Math.round((correctCount / QUESTIONS.length) * 100);
+      const entry = {
+        id: `res_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        name: state.studentName,
+        className: state.studentClass,
+        score: state.score,
+        correctCount,
+        totalQuestions: QUESTIONS.length,
+        accuracy,
+        timeUsedSec,
+        reason,
+        createdAt: formatDateTimeNow(),
+      };
+
+      const updatedBoard = sortLeaderboardEntries([...loadLeaderboard(), entry]);
+      const updatedBoard = appendLeaderboardEntry(entry);
+
+      const rankPosition = updatedBoard.findIndex((item) => item.id === entry.id) + 1;
+      state.lastResult = {
+        ...entry,
+        rankPosition: rankPosition > 0 ? rankPosition : 1,
+        answersSnapshot: { ...state.answers },
+      };
+
+      showView('summary');
+    }
+
+    // =========================================================================
+    // 8. ҮР ДҮНГИЙН ХУРААНГУЙ БА ТЭРГҮҮЛЭГЧДИЙН САМБАР
+    // =========================================================================
+    function renderSummaryView() {
+      const res = state.lastResult;
+      if (!res) {
+        showView('login');
+        return;
+      }
+
+      const reasonBadge = document.getElementById('summary-reason-badge');
+      if (res.reason === 'timeout') {
+        reasonBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-amber-400/20 text-amber-200 border border-amber-400/40 mb-2';
+        reasonBadge.innerHTML = '<span>⏱️</span><span>15:00 Хугацаа дууссан тул автоматаар илгээгдлээ</span>';
+      } else {
+        reasonBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500/15 text-emerald-300 border border-emerald-400/35 mb-2';
+        reasonBadge.innerHTML = '<span>✅</span><span>Сорил амжилттай дууслаа</span>';
+      }
+
+      document.getElementById('summary-student-line').textContent = `Сурагч: ${res.name} • Анги, бүлэг: ${res.className} • ${res.createdAt}`;
+      document.getElementById('summary-total-score').textContent = String(res.score);
+      document.getElementById('summary-correct-count').textContent = `${res.correctCount} / ${res.totalQuestions}`;
+      document.getElementById('summary-accuracy').textContent = `${res.accuracy}%`;
+      document.getElementById('summary-time-used').textContent = formatMMSS(res.timeUsedSec);
+      document.getElementById('summary-rank-pos').textContent = `#${res.rankPosition}`;
+
+      const breakdownEl = document.getElementById('summary-stage-breakdown');
+      breakdownEl.innerHTML = STAGES.map((st) => {
+        const stQs = QUESTIONS.filter((q) => q.stageId === st.id);
+        let stCorrect = 0;
+        for (const q of stQs) {
+          if (res.answersSnapshot[q.id] === q.correctIndex) stCorrect += 1;
+        }
+        return `
+          <div class="p-4 rounded-2xl bg-slate-950/80 border border-white/10 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-bold text-cyan-300">${st.code}</div>
+              <div class="text-sm font-bold text-white">${st.title}</div>
+            </div>
+            <div class="text-right font-mono">
+              <div class="text-sm font-black text-emerald-300">${stCorrect} / ${stQs.length}</div>
+              <div class="text-[11px] text-slate-400">${stCorrect * 100} оноо</div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function showLeaderboardNotice(message, type = 'info', withConfirm = false) {
+      const banner = document.getElementById('leaderboard-banner');
+      banner.classList.remove('hidden');
+      banner.className = 'p-3.5 rounded-2xl border text-xs sm:text-sm font-medium flex items-center justify-between gap-3 flex-wrap';
+
+      if (type === 'success') {
+        banner.classList.add('bg-emerald-500/15', 'border-emerald-400/40', 'text-emerald-200');
+      } else if (type === 'danger') {
+        banner.classList.add('bg-rose-500/15', 'border-rose-400/40', 'text-rose-200');
+      } else {
+        banner.classList.add('bg-cyan-500/15', 'border-cyan-400/40', 'text-cyan-200');
+      }
+
+      if (withConfirm) {
+        banner.innerHTML = `
+          <span>${message}</span>
+          <div class="flex items-center gap-2">
+            <button id="btn-confirm-clear-scores" type="button" class="px-3 py-1 rounded-lg bg-rose-500 text-white text-xs font-extrabold">
+              Тийм, цэвэрлэе
+            </button>
+            <button id="btn-cancel-clear-scores" type="button" class="px-3 py-1 rounded-lg bg-slate-800 text-slate-200 text-xs font-bold">
+              Болих
+            </button>
+          </div>
+        `;
+        document.getElementById('btn-confirm-clear-scores').addEventListener('click', () => {
+          saveLeaderboard([]);
+          state.pendingConfirmAction = null;
+          renderLeaderboardView();
+          showLeaderboardNotice('Тэргүүлэгчдийн самбар бүрэн цэвэрлэгдлээ.', 'success');
+        });
+        document.getElementById('btn-cancel-clear-scores').addEventListener('click', () => {
+          state.pendingConfirmAction = null;
+          banner.classList.add('hidden');
+        });
+      } else {
+        banner.innerHTML = `
+          <span>${message}</span>
+          <button id="btn-close-lb-banner" type="button" class="text-xs underline opacity-80 hover:opacity-100">Хаах</button>
+        `;
+        document.getElementById('btn-close-lb-banner').addEventListener('click', () => {
+          banner.classList.add('hidden');
+        });
+      }
+    }
+
+    function renderLeaderboardView() {
+      const sortedAll = sortLeaderboardEntries(loadLeaderboard());
+      const uniqueClasses = Array.from(new Set(sortedAll.map((item) => item.className).filter(Boolean)));
+
+      const filterBar = document.getElementById('leaderboard-class-filters');
+      const filterItems = ['ALL', ...uniqueClasses];
+      filterBar.innerHTML = filterItems.map((cls) => {
+        const active = state.selectedClassFilter === cls;
+        const label = cls === 'ALL' ? 'Бүх анги бүлэг' : cls;
+        return `
+          <button
+            type="button"
+            data-class-filter="${cls}"
+            class="px-3 py-1.5 rounded-xl text-xs font-bold border transition $
